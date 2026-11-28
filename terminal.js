@@ -89,7 +89,7 @@ function list(items) {
 const commands = new Map([
   ["help", { description: "List commands and shortcuts", run: showHelp }],
   ["whoami", { description: "About me", run: showBio }],
-  ["ls", { description: "List workspace files", run: showFiles }],
+  ["ls", { description: "List workspace files · ls projects/", run: showFiles }],
   ["cat", { description: "Read a file · cat experience.log", run: readFile }],
   ["pwd", { description: "Show the current directory", run: () => [element("p", "/home/denis/portfolio")] }],
   ["projects", { description: "List projects", run: showProjects }],
@@ -111,9 +111,23 @@ const files = new Map([
   ["contact.txt", showContact],
   ["cv.pdf", showCV],
 ]);
+const pathCommands = new Set(["cat", "ls"]);
 
-function showFiles() {
-  return [element("p", [...files.keys()].join("  "))];
+function showFiles(path) {
+  const name = path.replace(/^\.\//, "");
+  if (name === "" || name === ".") {
+    return [element("p", [...files.keys()].join("  "))];
+  }
+
+  if (name === "projects" || name === "projects/") {
+    return showProjects();
+  }
+
+  if (files.has(name)) {
+    return [element("p", name)];
+  }
+
+  return [element("p", `ls: ${path}: No such file or directory`, "command-error")];
 }
 
 function readFile(path) {
@@ -181,19 +195,26 @@ function showProjects() {
 }
 
 function showExperience() {
+  const highlights = document.querySelectorAll("#experience [data-experience-highlight]");
   return [
     element("p", copyLink("#experience .group-company a")),
     element("p", document.querySelector("#experience .job-role").textContent),
+    list(Array.from(highlights, (item) => item.textContent)),
     sectionLink("experience", "Work history"),
   ];
 }
 
 function showStack() {
-  return [
-    element("p", "Ruby on Rails · Go · PostgreSQL"),
-    element("p", "Docker · GitLab CI/CD · Ansible"),
-    sectionLink("skills", "Full skills list"),
-  ];
+  const groups = document.querySelectorAll("#skills .skill-group");
+  const items = Array.from(groups, (group) => {
+    const label = group.querySelector("h3").textContent;
+    const technologies = group.querySelector("p").textContent;
+    const line = document.createDocumentFragment();
+    line.append(element("strong", label), ` — ${technologies}`);
+    return line;
+  });
+
+  return [list(items), sectionLink("skills", "Full skills list")];
 }
 
 function showContact() {
@@ -297,16 +318,31 @@ function run(raw) {
   viewport.scrollTop += entry.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 18;
 }
 
+function findSuggestion(value) {
+  const query = value.trimStart();
+  if (!query) {
+    return "";
+  }
+
+  const [, command, path] = query.match(/^(\S+)\s+(.*)$/) ?? [];
+  if (pathCommands.has(command?.toLowerCase())) {
+    const name = path.replace(/^\.\//, "");
+    const file = [...files.keys()].find((entry) => entry.startsWith(name) && entry.length > name.length);
+    return file ? file.slice(name.length) : "";
+  }
+
+  const prefix = query.toLowerCase();
+  const historyMatch = history.findLast((line) => {
+    const [previousCommand] = line.split(/\s+/, 1);
+    return !pathCommands.has(previousCommand.toLowerCase()) && line.toLowerCase().startsWith(prefix) && line.length > query.length;
+  });
+  const match = historyMatch ?? [...commands.keys()].find((name) => name.startsWith(prefix) && name.length > prefix.length);
+  return match ? match.slice(query.length) : "";
+}
+
 function updateSuggestion() {
   const value = input.value;
-  const prefix = value.toLowerCase();
-  const historyMatch = history.findLast((line) => line.toLowerCase().startsWith(prefix) && line.length > value.length);
-  const [command, argument] = prefix.split(/\s+/, 2);
-  const candidates = argument !== undefined && command === "cat"
-    ? [...files.keys()].map((file) => `cat ${file}`)
-    : [...commands.keys()];
-  const match = value && (historyMatch ?? candidates.find((line) => line.startsWith(prefix) && line.length > value.length));
-  suggestion = match ? match.slice(value.length) : "";
+  suggestion = findSuggestion(value);
   commandPrefix.textContent = suggestion ? value : "";
   commandSuggestion.textContent = suggestion;
 }
