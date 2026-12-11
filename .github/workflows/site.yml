@@ -27,14 +27,14 @@ jobs:
             "file://$PWD/index.html"
           exiftool -overwrite_original \
             -Author="Denis Levenko" \
-            -Title="Denis Levenko — Backend Engineer (Ruby on Rails, Go) | CV" \
+            -Title="Denis Levenko — Backend Engineer / DevOps" \
             _site/cv.pdf
 
       - name: Check the PDF
         run: |
           pdfinfo _site/cv.pdf
           pages=$(pdfinfo _site/cv.pdf | awk '/^Pages:/ {print $2}')
-          test "$pages" -le 2 || { echo "PDF is $pages pages, expected at most 2"; exit 1; }
+          test "$pages" -eq 1 || { echo "PDF is $pages pages, expected exactly 1"; exit 1; }
           pdfinfo _site/cv.pdf | grep -q '^Author:.*Denis Levenko' || { echo "Author metadata missing"; exit 1; }
           pdftotext _site/cv.pdf - > cv.txt
           grep -q 'denisdenis9331@gmail.com' cv.txt || { echo "email is broken in the text layer"; exit 1; }

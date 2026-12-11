@@ -3,10 +3,10 @@ const themeMeta = document.querySelector('meta[name="theme-color"]');
 const themeKey = "portfolio-theme";
 
 function setTheme(theme) {
-  const light = theme === "light";
+  const dark = theme === "dark";
   document.documentElement.dataset.theme = theme;
-  themeButton.setAttribute("aria-pressed", String(light));
-  themeMeta.content = light ? "#f4eaf3" : "#120f19";
+  themeButton.setAttribute("aria-pressed", String(dark));
+  themeMeta.content = dark ? "#101927" : "#f8fafc";
 
   try {
     localStorage.setItem(themeKey, theme);
@@ -16,15 +16,15 @@ function setTheme(theme) {
 }
 
 try {
-  if (localStorage.getItem(themeKey) === "light") {
-    setTheme("light");
+  if (localStorage.getItem(themeKey) === "dark") {
+    setTheme("dark");
   }
 } catch {
   // Use the default theme when storage is unavailable.
 }
 
 themeButton.addEventListener("click", () => {
-  setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+  setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 });
 themeButton.hidden = false;
 
@@ -39,21 +39,6 @@ const history = [];
 let historyPosition = 0;
 let draft = "";
 let suggestion = "";
-
-const clock = document.querySelector("#local-clock");
-const localTime = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Yekaterinburg",
-});
-
-function updateClock() {
-  clock.dateTime = localTime.format(new Date());
-  clock.textContent = clock.dateTime;
-}
-
-updateClock();
-setInterval(updateClock, 10_000);
 
 function element(tag, content, className) {
   const node = document.createElement(tag);
@@ -232,7 +217,7 @@ function showCV() {
 }
 
 function changeTheme(argument) {
-  const current = document.documentElement.dataset.theme || "dark";
+  const current = document.documentElement.dataset.theme || "light";
   const theme = argument.toLowerCase() || (current === "light" ? "dark" : "light");
   if (!["dark", "light"].includes(theme)) {
     return [element("p", `Theme: ${current}. Use theme light or theme dark.`, "command-error")];
@@ -291,7 +276,7 @@ function run(raw) {
   const handler = commands.get(command.toLowerCase());
   const result = handler
     ? handler.run(argument)
-    : [element("p", `fish: Unknown command: ${command}. Type help to list commands.`, "command-error")];
+    : [element("p", `Unknown command: ${command}. Type help to list commands.`, "command-error")];
 
   const error = result.some((line) => line.classList.contains("command-error"));
   exitStatus.textContent = `exit ${handler ? Number(error) : 127}`;
@@ -367,10 +352,6 @@ document.querySelectorAll("[data-command]").forEach((control) => {
   });
 });
 
-document.querySelector("#terminal-home").addEventListener("click", (event) => {
-  event.preventDefault();
-  showWelcome();
-});
 input.addEventListener("input", updateSuggestion);
 
 input.addEventListener("keydown", (event) => {
